@@ -1,0 +1,174 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { db } from '@/lib/db';
+import { checkLogin, startSession, endSession, requireAdmin } from '@/lib/auth';
+import { getItemById, getSections, today } from '@/lib/data';
+import { SETTING_DEFAULTS, TYPES } from '@/lib/types';
+
+export type State = { ok?: string; error?: string };
+const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
+const safeUrl = (u: string) => (u === '' || /^https?:\/\//i.test(u) || /^\/(?!\/)/.test(u) ? u : '');
+const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+export async function login(_: State, f: FormData): Promise<State> {
+  if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) return { error: 'Admin sign-in is not set up. Add ADMIN_EMAIL and ADMIN_PASSWORD in your hosting settings.' };
+  if (!checkLogin(str(f, 'email'), String(f.get('password') ?? ''))) {
+    await new Promise((r) => setTimeout(r, 1200));
+    return { error: 'That email and password do not match.' };
+  }
+  await startSession();
+  redirect('/admin');
+}
+export async function logout() { await endSession(); redirect('/admin/login'); }
+
+export async function saveItem(type: string, id: number | null, _: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const def = TYPES[type];
+  if (!def) return { error: 'Unknown content type.' };
+  const row: Record<string, unknown> = {};
+  for (const field of def.fields) {
+    const k = field.name;
+    if (field.kind === 'check') { row[k] = f.get(k) === 'on'; continue; }
+    let v = str(f, k, k === 'body' ? 40000 : 2000);
+    if (field.required && !v) return { error: `“${field.label}” is required.` };
+    if (['image', 'video', 'file'].includes(field.kind ?? '') || k === 'link') {
+      if (v && !safeUrl(v)) return { error: `“${field.label}” must start with https://` };
+    }
+    if (field.options && v && !field.options.includes(v)) return { error: `Choose a valid ${field.label.toLowerCase()}.` };
+    row[k] = k === 'date' ? v || null : v;
+  }
+  row.published = f.get('published') === 'on';
+  row.position = Number.parseInt(str(f, 'position'), 10) || 0;
+  if (type === 'slide' && row.published && !row.video) return { error: 'Upload a video before publishing, or untick “Published” to keep a draft.' };
+  const sql = await db();
+  if (id) {
+    await sql`update items set ${sql(row)}, updated_at = now() where id = ${id} and type = ${type}`;
+  } else {
+    const base = String(row.title).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || type;
+    let slug = base;
+    for (let n = 2; (await sql`select 1 from items where type = ${type} and slug = ${slug}`).length; n++) slug = `${base}-${n}`;
+    const [created] = await sql`insert into items ${sql({ ...row, type, slug })} returning id`;
+    revalidatePath('/', 'layout');
+    redirect(`/admin/content/${type}/${created.id}?saved=1`);
+  }
+  revalidatePath('/', 'layout');
+  return { ok: row.published ? 'Saved and live on the website.' : 'Saved as a draft. Visitors cannot see it.' };
+}
+
+export async function itemAction(f: FormData) {
+  await requireAdmin();
+  const item = await getItemById(Number(f.get('id')));
+  if (!item) return;
+  const sql = await db();
+  const op = f.get('op');
+  if (op === 'delete') await sql`delete from items where id = ${item.id}`;
+  if (op === 'toggle') {
+    if (item.type === 'slide' && !item.published && !item.video) redirect(`/admin/content/slide/${item.id}`);
+    await sql`update items set published = ${!item.published} where id = ${item.id}`;
+  }
+  if (op === 'up' || op === 'down') {
+    const rows = await sql<{ id: number }[]>`select id from items where type = ${item.type} order by position, id`;
+    const ids = rows.map((r) => r.id), i = ids.indexOf(item.id), j = op === 'up' ? i - 1 : i + 1;
+    if (j >= 0 && j < ids.length) [ids[i], ids[j]] = [ids[j], ids[i]];
+    await sql.begin(async (tx) => { for (const [n, id] of ids.entries()) await tx`update items set position = ${n + 1} where id = ${id}`; });
+  }
+  revalidatePath('/', 'layout');
+  if (op === 'delete') redirect(`/admin/content/${item.type}`);
+}
+
+export async function saveSettings(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const value: Record<string, string> = {};
+  for (const k of Object.keys(SETTING_DEFAULTS)) {
+    let v = str(f, k, 1000);
+    if (/_link$|^(facebook|x|instagram|linkedin|youtube)$/.test(k)) {
+      if (v && !safeUrl(v)) return { error: `Links must start with https:// or /. Check “${k}”.` };
+    }
+    value[k] = v;
+  }
+  const sql = await db();
+  await sql`insert into settings (key, value) values ('site', ${sql.json(value)}) on conflict (key) do update set value = excluded.value`;
+  revalidatePath('/', 'layout');
+  return { ok: 'Saved. The website is updated.' };
+}
+
+export async function saveSections(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const current = await getSections();
+  const value = current.map((s, i) => ({
+    s: { key: s.key, visible: f.get(`v_${s.key}`) === 'on', heading: str(f, `h_${s.key}`), intro: str(f, `i_${s.key}`, 1000) },
+    order: Number.parseInt(str(f, `o_${s.key}`), 10) || i + 1,
+  })).sort((a, b) => a.order - b.order).map((x) => x.s);
+  const sql = await db();
+  await sql`insert into settings (key, value) values ('sections', ${sql.json(value)}) on conflict (key) do update set value = excluded.value`;
+  revalidatePath('/', 'layout');
+  return { ok: 'Homepage layout saved.' };
+}
+
+export async function register(eventId: number, _: State, f: FormData): Promise<State> {
+  if (f.get('company')) return { ok: 'Thank you.' }; // spam trap
+  const name = str(f, 'name', 120), email = str(f, 'email', 160).toLowerCase();
+  if (!name || !isEmail(email)) return { error: 'Enter your name and a valid email address.' };
+  if (f.get('consent') !== 'on') return { error: 'Tick the consent box so we can keep your details for this event.' };
+  const ev = await getItemById(eventId);
+  if (!ev || ev.type !== 'event' || !ev.published || !ev.registration || (ev.date && ev.date < today())) return { error: 'Registration for this event is closed.' };
+  const sql = await db();
+  await sql`insert into registrations (event_id, name, email, phone, organisation, needs)
+    values (${eventId}, ${name}, ${email}, ${str(f, 'phone', 40)}, ${str(f, 'organisation', 160)}, ${str(f, 'needs', 1000)})
+    on conflict (event_id, email) do nothing`;
+  return { ok: `Your registration for “${ev.title}” has been received.` };
+}
+
+export async function sendMessage(_: State, f: FormData): Promise<State> {
+  if (f.get('company')) return { ok: 'Thank you.' };
+  const name = str(f, 'name', 120), email = str(f, 'email', 160), message = str(f, 'message', 4000);
+  if (!name || !isEmail(email) || !message) return { error: 'Enter your name, a valid email address and a message.' };
+  const sql = await db();
+  const [{ n }] = await sql`select count(*)::int as n from messages where created_at > now() - interval '1 hour'`;
+  if (n > 100) return { error: 'We are receiving too many messages. Please try again later.' };
+  await sql`insert into messages (name, email, subject, message) values (${name}, ${email}, ${str(f, 'subject', 160)}, ${message})`;
+  return { ok: 'Your message has been received.' };
+}
+
+export async function subscribe(_: State, f: FormData): Promise<State> {
+  if (f.get('company')) return { ok: 'Thank you.' };
+  const email = str(f, 'email', 160).toLowerCase();
+  if (!isEmail(email)) return { error: 'Enter a valid email address.' };
+  if (f.get('consent') !== 'on') return { error: 'Tick the box to agree to receive emails.' };
+  const sql = await db();
+  await sql`insert into subscribers (email) values (${email}) on conflict (email) do nothing`;
+  return { ok: 'Thank you. Your email address has been added.' };
+}
+
+// Placeholder entries so the layout can be reviewed before real content exists
+export async function sampleContent(f: FormData) {
+  await requireAdmin();
+  const sql = await db();
+  if (f.get('op') === 'remove') {
+    await sql`delete from items where slug like 'sample-%'`;
+  } else {
+    const text = 'This is sample text to show the layout. Replace it with real DLAP content or remove all samples from the dashboard.';
+    const sets: [string, string, number, Record<string, string | boolean>?][] = [
+      ['news', 'Sample news headline', 5, { category: 'Update' }], ['story', 'Sample impact story', 3], ['publication', 'Sample policy brief', 4, { category: 'Policy brief' }],
+      ['programme', 'Sample programme', 3], ['event', 'Sample event', 1, { location: 'Venue to be confirmed', period: '10:00 – 13:00 WAT', registration: true }],
+      ['partner', 'Sample partner', 5, { category: 'Civil Society Organisations', status: 'current' }],
+    ];
+    for (const [type, title, count, extra] of sets)
+      for (let n = 1; n <= count; n++)
+        await sql`insert into items ${sql({ type, slug: `sample-${n}`, title: `${title} ${n}`, summary: type === 'partner' ? 'Sample entry, not a real partnership.' : text,
+          body: text, published: true, position: 100 + n, date: type === 'event' ? '2027-03-18' : type === 'partner' ? null : today(), ...extra })} on conflict (type, slug) do nothing`;
+  }
+  revalidatePath('/', 'layout');
+}
+
+export async function deleteRecord(f: FormData) {
+  await requireAdmin();
+  const sql = await db();
+  const id = Number(f.get('id'));
+  if (!Number.isSafeInteger(id)) return;
+  if (f.get('table') === 'subscribers') await sql`delete from subscribers where id = ${id}`;
+  else if (f.get('table') === 'messages') await sql`delete from messages where id = ${id}`;
+  else await sql`delete from registrations where id = ${id}`;
+  revalidatePath('/admin', 'layout');
+}
