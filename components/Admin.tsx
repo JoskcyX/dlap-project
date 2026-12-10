@@ -6,17 +6,29 @@ import { Field, Item, Section, SECTION_DEFAULTS, Settings, TYPES } from '@/lib/t
 
 const Msg = ({ s }: { s: State }) => <p role="status" className={s.error ? 'error' : 'ok'}>{s.error || s.ok}</p>;
 
+const MIME: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
+
 function Media({ field, initial, blob, busy }: { field: Field; initial: string; blob: boolean; busy: (n: number) => void }) {
   const [url, setUrl] = useState(initial);
   const [note, setNote] = useState('');
   const accept = field.kind === 'video' ? 'video/mp4,video/webm' : field.kind === 'file' ? 'application/pdf' : 'image/jpeg,image/png,image/webp';
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    // Windows and some phones report no type, so fall back to the file extension
+    const ext = picked.name.split('.').pop()?.toLowerCase() ?? '';
+    const type = accept.split(',').includes(picked.type) ? picked.type : MIME[ext];
+    if (!type || !accept.split(',').includes(type)) {
+      const allowed = field.kind === 'video' ? 'an MP4 or WebM video' : field.kind === 'file' ? 'a PDF' : 'a JPG, PNG or WebP image';
+      setNote(`“${picked.name}” is not a supported format. Choose ${allowed}. Renaming the file does not convert it.`);
+      e.target.value = '';
+      return;
+    }
+    const file = new File([picked], picked.name, { type });
     busy(1); setNote('Uploading… keep this page open.');
     try {
       if (blob) {
-        const r = await upload(file.name, file, { access: 'public', handleUploadUrl: '/api/upload', multipart: file.size > 20e6,
+        const r = await upload(file.name, file, { access: 'public', handleUploadUrl: '/api/upload', contentType: type, multipart: file.size > 20e6,
           onUploadProgress: (p) => setNote(`Uploading… ${Math.round(p.percentage)}%`) });
         setUrl(r.url);
       } else {

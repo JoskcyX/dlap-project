@@ -26,7 +26,7 @@ export default function Header({ menu }: { menu: Menu }) {
           <ul>
             {menu.map((m) => m.items ? (
               <li className="drop" key={m.label}>
-                <button aria-expanded={drop === m.label} onClick={() => setDrop(drop === m.label ? '' : m.label)}>{m.label} <span aria-hidden="true">▾</span></button>
+                <button aria-expanded={drop === m.label} onClick={() => setDrop(drop === m.label ? '' : m.label)}>{m.label}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4.5 6 8.5l4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                 {drop === m.label && <ul>{m.items.map((i) => <li key={i.href}><Link href={i.href} onClick={() => { setDrop(''); setOpen(false); }}>{i.label}</Link></li>)}</ul>}
               </li>
             ) : <li key={m.label}><Link href={m.href!} aria-current={path === m.href ? 'page' : undefined} onClick={() => setOpen(false)}>{m.label}</Link></li>)}
