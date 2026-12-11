@@ -14,7 +14,7 @@ const Arrow = () => (
 
 export default function Hero({ slides, title, text, buttons, news }: Props) {
   const [{ cur, prev }, setShow] = useState({ cur: 0, prev: -1 });
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(true); // false for visitors who prefer reduced motion
   const [card, setCard] = useState(0);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
   const target = useRef(0);
@@ -99,17 +99,10 @@ export default function Hero({ slides, title, text, buttons, news }: Props) {
             </aside>
           )}
         </div>
-        <div className="hero-foot">
-          <Link href="/focus-areas">Our focus areas <b aria-hidden="true">→</b></Link>
-          <div className="controls">
-            {count > 1 && slides.map((s, i) => <button key={s.id} className="bar-dot" aria-label={`Show: ${s.title}`} aria-current={i === cur} onClick={() => go(i)} />)}
-            {count > 0 && <button className="pp" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>}
-            <button className="scroll" onClick={() => document.getElementById('after-hero')?.scrollIntoView()}>Scroll down ↓</button>
-          </div>
-          <Link href="/get-involved">Work with us <b aria-hidden="true">→</b></Link>
+        <div className="marks">
+          {count > 1 && slides.map((s, i) => <button key={s.id} aria-label={`Show: ${s.title}`} aria-current={i === cur} onClick={() => go(i)} />)}
         </div>
       </section>
-      <div id="after-hero" />
     </div>
   );
 }
