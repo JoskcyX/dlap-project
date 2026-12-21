@@ -21,6 +21,20 @@ export function Listing({ type, items }: { type: string; items: Item[] }) {
       })}
     </ul>
   );
+  if (type === 'member') return (
+    <ul className="people">
+      {items.map((m) => {
+        const face = m.image ? <img src={m.image} alt={m.image_alt || m.title} loading="lazy" /> : <span className="initials" aria-hidden="true">{m.title.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>;
+        return (
+          <li key={m.id}>
+            <div className="avatar">{face}</div>
+            <h3>{m.body ? <Link href={hrefOf(m)}>{m.title}</Link> : m.title}</h3>
+            <p>{m.summary}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
   if (type === 'gallery') return (
     <div className="gallery">
       {items.map((g) => <figure key={g.id}><a href={g.image} target="_blank" rel="noopener noreferrer"><img src={g.image} alt={g.image_alt} loading="lazy" /></a><figcaption>{g.title}</figcaption></figure>)}

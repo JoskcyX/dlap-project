@@ -42,6 +42,13 @@ export const TYPES: Record<string, TypeDef> = {
     { name: 'category', label: 'Category', kind: 'select', options: PARTNER_CATEGORIES, required: true },
     { name: 'status', label: 'Status', kind: 'select', options: ['current', 'past'], required: true },
     { name: 'period', label: 'Partnership year or period' }, link, featured() ] },
+  member: { label: 'Leadership and Team', one: 'person', path: 'team', intro: 'The people who lead and work at DLAP. People appear on the Leadership and Team page, grouped by the group name you type. Groups appear in the order of their first person, so use Display order to put leadership first.', fields: [
+    { name: 'title', label: 'Full name', required: true },
+    { name: 'summary', label: 'Position (for example Executive Director)', required: true },
+    { name: 'category', label: 'Group', required: true, help: 'Type the same group name for everyone in it, for example Board of Trustees, Management, Programmes or Volunteers.' },
+    { name: 'image', label: 'Photograph', kind: 'image', help: 'A portrait works best. Ask the person for permission to publish it.' },
+    { name: 'image_alt', label: 'Photo description (for example “Portrait of Ada Obi”)' },
+    { name: 'body', label: 'Biography (optional)', kind: 'area', help: 'If you add a biography, the person gets their own page.' } ] },
   gallery: { label: 'Gallery', one: 'photo', path: 'gallery', intro: 'Photographs from our work.', fields: [title, { ...image, required: true }, { ...alt, required: true }, date] },
   stat: { label: 'Impact figures', one: 'figure', intro: 'Verified numbers only.', fields: [
     { name: 'value', label: 'Number (for example “250+”)', required: true }, { name: 'title', label: 'What it counts', required: true },

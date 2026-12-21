@@ -10,7 +10,7 @@ export default async function Site({ children }: { children: React.ReactNode }) 
   const report = '/get-involved?subject=Report%20a%20violation';
   const menu = [
     { label: 'Home', href: '/' },
-    { label: 'About us', items: [...pages.map((p) => ({ label: p.title, href: `/pages/${p.slug}` })), { label: 'Partners', href: '/partners' }, { label: 'Gallery', href: '/gallery' }, { label: 'Contact us', href: '/get-involved' }] },
+    { label: 'About us', items: [...pages.map((p) => ({ label: p.title, href: `/pages/${p.slug}` })), { label: 'Leadership and Team', href: '/team' }, { label: 'Partners', href: '/partners' }, { label: 'Gallery', href: '/gallery' }, { label: 'Contact us', href: '/get-involved' }] },
     { label: 'What we do', items: [{ label: 'Focus areas', href: '/focus-areas' }, { label: 'Programmes', href: '/programmes' }, { label: 'Impact stories', href: '/stories' }] },
     { label: 'Resource hub', href: '/publications' },
     { label: 'News', href: '/news' },
@@ -34,7 +34,7 @@ export default async function Site({ children }: { children: React.ReactNode }) 
             {socials.length > 0 && <p>{socials.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer" className="social">{n}</a>)}</p>}
           </div>
           <div><p className="fname">About us</p><ul>
-            <li><Link href="/pages/about">About DLAP</Link></li><li><Link href="/focus-areas">What we do</Link></li><li><Link href="/partners">Partners</Link></li><li><Link href="/get-involved">Contact us</Link></li>
+            <li><Link href="/pages/about">About DLAP</Link></li><li><Link href="/focus-areas">What we do</Link></li><li><Link href="/team">Leadership and Team</Link></li><li><Link href="/partners">Partners</Link></li><li><Link href="/get-involved">Contact us</Link></li>
           </ul></div>
           <div><p className="fname">Quick links</p><ul>
             <li><Link href="/publications">Resource hub</Link></li><li><Link href="/news">News</Link></li><li><Link href="/events">Events</Link></li><li><Link href="/stories">Impact stories</Link></li>

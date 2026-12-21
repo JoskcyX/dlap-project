@@ -32,14 +32,17 @@ export default async function List({ params, searchParams }: P) {
   return (
     <>
       <div className="pagehead"><div className="wrap"><h1>{def.label}</h1>
-        {type === 'partner' && <p>Institutions and organisations that have worked with or supported DLAP.</p>}</div></div>
+        {type === 'partner' && <p>Institutions and organisations that have worked with or supported DLAP.</p>}
+        {type === 'member' && <p>The people who lead and carry out DLAP’s work.</p>}</div></div>
       <div className="wrap section">
         {filters.length > 0 && (
           <nav className="filters" aria-label="Filter">
             {['', ...filters].map((f) => <Link key={f} href={f ? `${path}?filter=${encodeURIComponent(f)}` : path} aria-current={f === filter ? 'true' : undefined}>{f || (type === 'event' ? 'Upcoming' : 'All')}</Link>)}
           </nav>
         )}
-        {items.length ? (type === 'news' ? <Updates items={items} /> : <Listing type={type} items={items} />) : <p className="empty">Nothing has been published here yet.</p>}
+        {type === 'member' && items.length ? [...new Set(items.map((i) => i.category || 'Our people'))].map((g) => (
+          <section key={g} className="group"><h2>{g}</h2><Listing type="member" items={items.filter((i) => (i.category || 'Our people') === g)} /></section>
+        )) : items.length ? (type === 'news' ? <Updates items={items} /> : <Listing type={type} items={items} />) : <p className="empty">Nothing has been published here yet.</p>}
       </div>
     </>
   );

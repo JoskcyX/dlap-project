@@ -37,7 +37,7 @@ export default async function Detail({ params }: P) {
         {type === 'partner' ? <Listing type="partner" items={[i]} /> : <>
           {i.summary && <p className="lead">{i.summary}</p>}
           {i.video && <video src={i.video} poster={i.image || undefined} controls playsInline className="feature" />}
-          {i.image && !i.video && <img src={i.image} alt={i.image_alt} className="feature" />}
+          {i.image && !i.video && <img src={i.image} alt={i.image_alt} className={type === 'member' ? 'portrait' : 'feature'} />}
           <Prose text={i.body} />
           {i.link && <p><a className="btn" href={i.link} target="_blank" rel="noopener noreferrer">{type === 'publication' ? 'Open the document' : 'Visit website'}</a></p>}
         </>}

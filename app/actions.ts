@@ -178,12 +178,13 @@ export async function sampleContent(f: FormData) {
     const sets: [string, string, number, Record<string, string | boolean>?][] = [
       ['news', 'Sample news headline', 5, { category: 'Update' }], ['story', 'Sample impact story', 3], ['publication', 'Sample policy brief', 4, { category: 'Policy brief' }],
       ['programme', 'Sample programme', 3], ['event', 'Sample event', 1, { location: 'Venue to be confirmed', period: '10:00 – 13:00 WAT', registration: true }],
+      ['member', 'Sample person', 6, { category: 'Management', summary: 'Position title' }],
       ['partner', 'Sample partner', 5, { category: 'Civil Society Organisations', status: 'current' }],
     ];
     for (const [type, title, count, extra] of sets)
       for (let n = 1; n <= count; n++)
         await sql`insert into items ${sql({ type, slug: `sample-${n}`, title: `${title} ${n}`, summary: type === 'partner' ? 'Sample entry, not a real partnership.' : text,
-          body: text, published: true, position: 100 + n, date: type === 'event' ? '2027-03-18' : type === 'partner' ? null : today(), ...extra })} on conflict (type, slug) do nothing`;
+          body: text, published: true, position: 100 + n, date: type === 'event' ? '2027-03-18' : type === 'partner' || type === 'member' ? null : today(), ...extra })} on conflict (type, slug) do nothing`;
   }
   revalidatePath('/', 'layout');
 }
