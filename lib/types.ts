@@ -1,5 +1,5 @@
 export type Field = {
-  name: string; label: string; kind?: 'text' | 'area' | 'image' | 'video' | 'file' | 'select' | 'date' | 'check';
+  name: string; label: string; kind?: 'formfields' | 'text' | 'area' | 'image' | 'video' | 'file' | 'select' | 'date' | 'check';
   options?: string[]; required?: boolean; help?: string;
 };
 export type TypeDef = { label: string; one: string; path?: string; fields: Field[]; intro: string };
@@ -13,21 +13,29 @@ const date: Field = { name: 'date', label: 'Date', kind: 'date' };
 const link: Field = { name: 'link', label: 'Website link (https://…)' };
 const featured = (label = 'Feature on the homepage'): Field => ({ name: 'featured', label, kind: 'check' });
 
+export type FormField = { id: string; label: string; type: 'text' | 'long' | 'choice' | 'checkbox'; required: boolean; options: string[] };
+export const FIELD_TYPES: Record<FormField['type'], string> = { text: 'Short answer', long: 'Long answer', choice: 'Choose one', checkbox: 'Tick box' };
+export const DEFAULT_QUESTIONS: FormField[] = [
+  { id: 'phone', label: 'Phone number', type: 'text', required: false, options: [] },
+  { id: 'organisation', label: 'Organisation', type: 'text', required: false, options: [] },
+  { id: 'needs', label: 'Accessibility needs (for example sign language interpretation, wheelchair access)', type: 'long', required: false, options: [] },
+];
+
 export const PARTNER_CATEGORIES = ['Institutional Partners', 'Academic Partners', 'Development Partners', 'Civil Society Organisations', 'Programme Collaborators', 'Past Partners'];
 
 export const TYPES: Record<string, TypeDef> = {
-  slide: { label: 'Hero videos', one: 'hero video', intro: 'Videos that play at the top of the homepage. Use short landscape clips of persons with disabilities leading, studying, advocating and working, with their permission.', fields: [
+  slide: { label: 'Hero slides', one: 'hero slide', intro: 'Slides at the top of the homepage. Each one is either a video or a picture. Pictures drift slowly, so a still photo feels alive. Use people with disabilities leading, studying, advocating and working, with their permission.', fields: [
     { name: 'title', label: 'Headline shown on this video', required: true, help: 'Large text on the homepage. Keep it under 8 words.' },
     { name: 'summary', label: 'Description shown on this video', kind: 'area', required: true, help: 'One or two short sentences, about 150 characters.' },
-    { name: 'video', label: 'Video (MP4 or WebM)', kind: 'video', help: '8 to 20 seconds, 1920×1080, ideally under 15 MB. Plays muted.' },
-    { name: 'image', label: 'Poster image (shown while the video loads)', kind: 'image' },
+    { name: 'video', label: 'Video (MP4 or WebM), optional', kind: 'video', help: 'Choose a video or a picture, not both. 8 to 20 seconds, 1920×1080, ideally under 15 MB. Plays muted. If you add both, the video plays and the picture shows while it loads.' },
+    { name: 'image', label: 'Picture (JPG, PNG or WebP), optional', kind: 'image', help: 'Use a landscape photo, at least 1920 pixels wide. Shown for 8 seconds with a slow zoom.' },
   ] },
   focus: { label: 'Focus areas', one: 'focus area', path: 'focus-areas', intro: 'The main areas of DLAP’s work.', fields: [title, summary, body, image, alt] },
   programme: { label: 'Programmes', one: 'programme', path: 'programmes', intro: 'Programmes and initiatives.', fields: [title, summary, body, image, alt, link, featured()] },
   story: { label: 'Stories of impact', one: 'story', path: 'stories', intro: 'Stories of impact and change, published with consent.', fields: [title, summary, body, image, alt, { name: 'video', label: 'Video (optional)', kind: 'video' }, date, featured()] },
   news: { label: 'News', one: 'news item', path: 'news', intro: 'Latest news and updates.', fields: [title, summary, body, image, alt, date, { name: 'category', label: 'Topic' }] },
   publication: { label: 'Publications', one: 'publication', path: 'publications', intro: 'Research, reports and publications.', fields: [title, summary, body, { name: 'category', label: 'Type (report, policy brief…)' }, date, { name: 'link', label: 'Document (upload a PDF or paste a link)', kind: 'file' }, image, alt] },
-  event: { label: 'Events', one: 'event', path: 'events', intro: 'Upcoming and past events.', fields: [title, summary, body, { ...date, required: true }, { name: 'period', label: 'Time (for example “10:00 – 13:00 WAT”)' }, { name: 'location', label: 'Venue or online' }, { name: 'registration', label: 'Accept registrations on the website', kind: 'check' }, image, alt] },
+  event: { label: 'Events', one: 'event', path: 'events', intro: 'Upcoming and past events.', fields: [title, summary, body, { ...date, required: true }, { name: 'period', label: 'Time (for example “10:00 – 13:00 WAT”)' }, { name: 'location', label: 'Venue or online' }, { name: 'registration', label: 'Accept registrations on the website', kind: 'check' }, { name: 'form_fields', label: 'Registration form questions', kind: 'formfields' }, image, alt] },
   partner: { label: 'Partners & Collaborators', one: 'partner', path: 'partners', intro: 'Only publish partnerships that DLAP has confirmed.', fields: [
     { name: 'title', label: 'Organisation name', required: true }, { name: 'image', label: 'Organisation logo', kind: 'image' },
     { name: 'summary', label: 'Relationship or collaboration', kind: 'area' },
@@ -45,7 +53,7 @@ export const TYPES: Record<string, TypeDef> = {
 export type Item = {
   id: number; type: string; slug: string; title: string; summary: string; body: string; image: string; image_alt: string;
   video: string; link: string; category: string; status: string; period: string; date: string | null; location: string;
-  value: string; featured: boolean; published: boolean; registration: boolean; position: number;
+  value: string; featured: boolean; published: boolean; registration: boolean; position: number; form_fields: FormField[];
 };
 
 export const SECTION_DEFAULTS: Record<string, { name: string; heading: string; intro: string }> = {

@@ -2,7 +2,7 @@
 import { useActionState, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import { itemAction, deleteRecord, login, saveItem, saveSections, saveSettings, type State } from '@/app/actions';
-import { Field, Item, Section, SECTION_DEFAULTS, Settings, TYPES } from '@/lib/types';
+import { DEFAULT_QUESTIONS, FIELD_TYPES, Field, FormField, Item, Section, SECTION_DEFAULTS, Settings, TYPES } from '@/lib/types';
 
 const Msg = ({ s }: { s: State }) => <p role="status" className={s.error ? 'error' : 'ok'}>{s.error || s.ok}</p>;
 
@@ -57,12 +57,45 @@ function Media({ field, initial, blob, busy }: { field: Field; initial: string; 
   );
 }
 
+function Questions({ initial }: { initial: FormField[] }) {
+  const [rows, setRows] = useState<FormField[]>(initial);
+  const set = (i: number, p: Partial<FormField>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const move = (i: number, d: number) => { const n = [...rows], j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setRows(n); };
+  return (
+    <fieldset>
+      <legend>Registration form questions</legend>
+      <small>Name, email and consent are always asked. Add whatever else this event needs. Each event has its own list.</small>
+      <input type="hidden" name="form_fields" value={JSON.stringify(rows)} />
+      {rows.map((r, i) => (
+        <fieldset key={r.id}>
+          <legend>Question {i + 1}</legend>
+          <label>Wording<input value={r.label} onChange={(e) => set(i, { label: e.target.value })} /></label>
+          <label>Answer type<select value={r.type} onChange={(e) => set(i, { type: e.target.value as FormField['type'] })}>
+            {Object.entries(FIELD_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {r.type === 'choice' && <label>Options (one per line)<textarea rows={3} value={r.options.join('\n')} onChange={(e) => set(i, { options: e.target.value.split('\n') })} /></label>}
+          <div className="inline">
+            <label className="check"><input type="checkbox" checked={r.required} onChange={(e) => set(i, { required: e.target.checked })} /> Required</label>
+            <button type="button" className="link" disabled={i === 0} onClick={() => move(i, -1)}>Move up</button>
+            <button type="button" className="link" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>Move down</button>
+            <button type="button" className="link danger" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        </fieldset>
+      ))}
+      <div className="inline">
+        <button type="button" className="btn alt" disabled={rows.length >= 15} onClick={() => setRows([...rows, { id: 'q' + Date.now().toString(36), label: '', type: 'text', required: false, options: [] }])}>Add a question</button>
+        {rows.length > 0 && <button type="button" className="link" onClick={() => setRows([])}>Ask only name and email</button>}
+      </div>
+    </fieldset>
+  );
+}
+
 export function ItemForm({ type, item, blob, saved }: { type: string; item?: Item; blob: boolean; saved?: boolean }) {
   const [s, action, pending] = useActionState(saveItem.bind(null, type, item?.id ?? null), saved ? { ok: 'Saved.' } : {});
   const [uploads, setUploads] = useState(0);
   const [v, setV] = useState<Record<string, string | boolean>>(() => {
     const init: Record<string, string | boolean> = { published: item?.published ?? false, position: String(item?.position ?? 0) };
     for (const f of TYPES[type].fields) {
+      if (f.kind === 'formfields') continue;
       const cur = item?.[f.name as keyof Item];
       init[f.name] = f.kind === 'check' ? Boolean(cur) : String(cur ?? (f.name === 'status' ? 'current' : ''));
     }
@@ -76,6 +109,7 @@ export function ItemForm({ type, item, blob, saved }: { type: string; item?: Ite
       {TYPES[type].fields.map((f) => {
         if (f.kind === 'image' || f.kind === 'video' || f.kind === 'file')
           return <Media key={f.name} field={f} initial={String(v[f.name])} blob={blob} busy={(n) => setUploads((u) => u + n)} />;
+        if (f.kind === 'formfields') return <Questions key={f.name} initial={item ? item.form_fields : DEFAULT_QUESTIONS} />;
         if (f.kind === 'check') return <label key={f.name} className="check"><input {...check(f.name)} /> {f.label}</label>;
         return (
           <label key={f.name}>{f.label}{f.required && ' *'}

@@ -6,6 +6,7 @@ type Slide = { id: number; title: string; summary: string; video: string; image:
 type Card = { id: number; href: string; title: string; image: string };
 type Props = { slides: Slide[]; title: string; text: string; buttons: { label: string; href: string }[]; news: Card[] };
 
+const IMAGE_SECONDS = 8; // how long each picture stays before the next one dissolves in
 const FADE = 1.8; // seconds; keep in step with the CSS transitions
 
 const Arrow = () => (
@@ -44,6 +45,13 @@ export default function Hero({ slides, title, text, buttons, news }: Props) {
     return () => clearTimeout(stop);
   }, [cur, prev, playing]);
 
+  // Picture slides have no end, so they move on after a set time
+  useEffect(() => {
+    if (!playing || count < 2 || slides[cur]?.video) return;
+    const t = setTimeout(() => go((cur + 1) % count), IMAGE_SECONDS * 1000);
+    return () => clearTimeout(t);
+  }, [cur, playing, count, slides, go]);
+
   useEffect(() => {
     if (!playing || news.length < 2) return;
     const t = setInterval(() => setCard((c) => (c + 1) % news.length), 6000);
@@ -58,12 +66,14 @@ export default function Hero({ slides, title, text, buttons, news }: Props) {
       <section className="hero" aria-roledescription="carousel" aria-label="Persons with disabilities in action">
         {slides.map((s, i) => (
           <div className={'slide' + (i === cur ? ' on' : i === prev ? ' prev' : '')} key={s.id} aria-hidden="true">
-            <video ref={(el) => { videos.current[i] = el; }} src={s.video} poster={i === 0 && s.image ? s.image : undefined} muted playsInline loop
-              preload={i === cur || i === (cur + 1) % count ? 'auto' : 'metadata'}
-              onTimeUpdate={(e) => {
-                const v = e.currentTarget;
-                if (count > 1 && i === cur && target.current === cur && v.duration - v.currentTime <= FADE) go((i + 1) % count);
-              }} />
+            {s.video ? (
+              <video ref={(el) => { videos.current[i] = el; }} src={s.video} poster={i === 0 && s.image ? s.image : undefined} muted playsInline loop
+                preload={i === cur || i === (cur + 1) % count ? 'auto' : 'metadata'}
+                onTimeUpdate={(e) => {
+                  const v = e.currentTarget;
+                  if (count > 1 && i === cur && target.current === cur && v.duration - v.currentTime <= FADE) go((i + 1) % count);
+                }} />
+            ) : <img src={s.image} alt="" decoding="async" />}
           </div>
         ))}
         <div className="shade" />

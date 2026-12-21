@@ -42,7 +42,7 @@ export default async function Detail({ params }: P) {
           {i.link && <p><a className="btn" href={i.link} target="_blank" rel="noopener noreferrer">{type === 'publication' ? 'Open the document' : 'Visit website'}</a></p>}
         </>}
         {type === 'event' && <p><strong>{[niceDate(i.date), i.period, i.location].filter(Boolean).join(' · ')}</strong></p>}
-        {open && <RegisterForm eventId={i.id} />}
+        {open && <RegisterForm eventId={i.id} fields={i.form_fields ?? []} />}
       </article>
     </>
   );

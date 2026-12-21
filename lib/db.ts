@@ -34,6 +34,8 @@ async function setup() {
       created_at timestamptz not null default now())`;
     await tx`create table if not exists subscribers (
       id serial primary key, email text not null unique, created_at timestamptz not null default now())`;
+    await tx`alter table items add column if not exists form_fields jsonb not null default '[]'::jsonb`;
+    await tx`alter table registrations add column if not exists answers jsonb not null default '[]'::jsonb`;
     const seeded = await tx`insert into settings (key, value) values ('seeded', 'true') on conflict do nothing returning key`;
     if (!seeded.length) return;
     const add = (type: string, slug: string, title: string, summary: string, position: number, body = '', featured = false) =>

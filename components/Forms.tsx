@@ -1,11 +1,12 @@
 'use client';
 import { useActionState } from 'react';
+import type { FormField } from '@/lib/types';
 import { register, sendMessage, subscribe, type State } from '@/app/actions';
 
 const Msg = ({ s }: { s: State }) => <p role="status" className={s.error ? 'error' : 'ok'}>{s.error || s.ok}</p>;
 const Trap = () => <input name="company" tabIndex={-1} autoComplete="off" className="trap" aria-hidden="true" />;
 
-export function RegisterForm({ eventId }: { eventId: number }) {
+export function RegisterForm({ eventId, fields }: { eventId: number; fields: FormField[] }) {
   const [s, action, busy] = useActionState(register.bind(null, eventId), {});
   if (s.ok) return <Msg s={s} />;
   return (
@@ -13,9 +14,13 @@ export function RegisterForm({ eventId }: { eventId: number }) {
       <h2>Register for this event</h2>
       <label>Full name<input name="name" required autoComplete="name" /></label>
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-      <label>Phone (optional)<input name="phone" autoComplete="tel" /></label>
-      <label>Organisation (optional)<input name="organisation" /></label>
-      <label>Accessibility needs (optional)<textarea name="needs" rows={3} placeholder="For example sign language interpretation, wheelchair access, large print" /></label>
+      {fields.map((q) => {
+        const name = 'f_' + q.id, label = q.label + (q.required ? '' : ' (optional)');
+        if (q.type === 'long') return <label key={q.id}>{label}<textarea name={name} rows={3} required={q.required} /></label>;
+        if (q.type === 'choice') return <label key={q.id}>{label}<select name={name} required={q.required} defaultValue=""><option value="">Choose…</option>{q.options.map((o) => <option key={o}>{o}</option>)}</select></label>;
+        if (q.type === 'checkbox') return <label key={q.id} className="check"><input type="checkbox" name={name} required={q.required} /> {q.label}</label>;
+        return <label key={q.id}>{label}<input name={name} required={q.required} /></label>;
+      })}
       <label className="check"><input type="checkbox" name="consent" required /> DLAP may keep these details to organise this event.</label>
       <Trap />
       <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Register'}</button>

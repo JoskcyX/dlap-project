@@ -15,9 +15,9 @@ Next.js app with a public website and an admin dashboard. Content lives in Postg
 6. **Redeploy** (Deployments → latest → ⋯ → Redeploy).
 7. Open `https://your-site.vercel.app/admin` and sign in. The tables and starter text are created automatically.
 
-## Add the hero videos
+## Add the hero slides
 
-Admin → **Hero videos** → Add hero video. Add a short label, a caption and the video, tick **Published**, then Save. Videos play in display order.
+Admin → **Hero slides** → Add hero slide. Add a headline, a description and either a video or a picture (not both), tick **Published**, then Save. Videos play in display order.
 
 - MP4 (H.264), 1920×1080, 8 to 20 seconds, ideally under 15 MB (limit 200 MB). Large files cost visitors mobile data.
 - Use footage you have permission to publish, with the consent of the people shown.

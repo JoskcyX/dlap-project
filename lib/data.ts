@@ -3,7 +3,7 @@ import { db } from './db';
 import { Item, Section, SECTION_DEFAULTS, SETTING_DEFAULTS, Settings, TYPES } from './types';
 
 const COLS = `id, type, slug, title, summary, body, image, image_alt, video, link, category, status, period,
-  to_char(date,'YYYY-MM-DD') as date, location, value, featured, published, registration, position`;
+  to_char(date,'YYYY-MM-DD') as date, location, value, featured, published, registration, position, form_fields`;
 
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
 export const niceDate = (d: string | null) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';

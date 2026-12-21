@@ -10,7 +10,7 @@ export default async function Dashboard() {
   return (
     <>
       <h1>Dashboard</h1>
-      <p><Link className="btn" href="/admin/content/slide/new">Upload a hero video</Link></p>
+      <p><Link className="btn" href="/admin/content/slide/new">Add a hero slide</Link></p>
       <fieldset className="samples">
         <legend>Preview the layout</legend>
         <p>Add clearly labelled sample entries to see every section filled. Visitors can see them while they are there, so remove them before launch.</p>

@@ -59,12 +59,12 @@ export default async function Home() {
       </div>
     ) };
   }));
-  const videos = slides.filter((x) => x.video);
+  const videos = slides.filter((x) => x.video || x.image);
   let plain = 0;
   return (
     <>
       {admin && (empty.length > 0 || !videos.length) && (
-        <p className="notice">Only you can see this note.{!videos.length && <> No hero videos yet. <Link href="/admin/content/slide/new">Upload one</Link>.</>}
+        <p className="notice">Only you can see this note.{!videos.length && <> No hero videos or images yet. <Link href="/admin/content/slide/new">Add one</Link>.</>}
           {empty.length > 0 && <> Hidden until you publish content: {empty.join(', ')}. <Link href="/admin">Add content</Link>.</>}</p>
       )}
       <Hero slides={videos} title={s.hero_title} text={s.hero_text}

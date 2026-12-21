@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
 import { checkLogin, startSession, endSession, requireAdmin } from '@/lib/auth';
 import { getItemById, getSections, today } from '@/lib/data';
-import { SETTING_DEFAULTS, TYPES } from '@/lib/types';
+import { FIELD_TYPES, FormField, SETTING_DEFAULTS, TYPES } from '@/lib/types';
 
 export type State = { ok?: string; error?: string };
 const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
@@ -27,8 +27,24 @@ export async function saveItem(type: string, id: number | null, _: State, f: For
   const def = TYPES[type];
   if (!def) return { error: 'Unknown content type.' };
   const row: Record<string, unknown> = {};
+  let questions: FormField[] | null = null;
   for (const field of def.fields) {
     const k = field.name;
+    if (field.kind === 'formfields') {
+      try {
+        const raw = JSON.parse(String(f.get(k) ?? '[]'));
+        if (!Array.isArray(raw) || raw.length > 15) return { error: 'A registration form can have up to 15 questions.' };
+        questions = raw.map((q: Partial<FormField>, n: number) => {
+          const label = String(q.label ?? '').trim().slice(0, 200);
+          const type = (q.type && q.type in FIELD_TYPES ? q.type : 'text') as FormField['type'];
+          const options = type === 'choice' ? [...new Set((q.options ?? []).map((o) => String(o).trim().slice(0, 100)).filter(Boolean))].slice(0, 20) : [];
+          if (!label) throw new Error(`Question ${n + 1} needs wording.`);
+          if (type === 'choice' && options.length < 2) throw new Error(`“${label}” needs at least two options.`);
+          return { id: /^[a-z0-9]{1,24}$/.test(String(q.id)) ? String(q.id) : 'q' + n + Math.random().toString(36).slice(2, 6), label, type, required: Boolean(q.required), options };
+        });
+      } catch (e) { return { error: e instanceof Error && e.message !== 'Unexpected end of JSON input' && !e.message.includes('JSON') ? e.message : 'The question list could not be read. Reload the page and try again.' }; }
+      continue;
+    }
     if (field.kind === 'check') { row[k] = f.get(k) === 'on'; continue; }
     let v = str(f, k, k === 'body' ? 40000 : 2000);
     if (field.required && !v) return { error: `“${field.label}” is required.` };
@@ -40,15 +56,17 @@ export async function saveItem(type: string, id: number | null, _: State, f: For
   }
   row.published = f.get('published') === 'on';
   row.position = Number.parseInt(str(f, 'position'), 10) || 0;
-  if (type === 'slide' && row.published && !row.video) return { error: 'Upload a video before publishing, or untick “Published” to keep a draft.' };
+  if (type === 'slide' && row.published && !row.video && !row.image) return { error: 'Upload a video or an image before publishing, or untick “Published” to keep a draft.' };
   const sql = await db();
   if (id) {
     await sql`update items set ${sql(row)}, updated_at = now() where id = ${id} and type = ${type}`;
+    if (questions) await sql`update items set form_fields = ${sql.json(questions)} where id = ${id}`;
   } else {
     const base = String(row.title).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || type;
     let slug = base;
     for (let n = 2; (await sql`select 1 from items where type = ${type} and slug = ${slug}`).length; n++) slug = `${base}-${n}`;
     const [created] = await sql`insert into items ${sql({ ...row, type, slug })} returning id`;
+    if (questions) await sql`update items set form_fields = ${sql.json(questions)} where id = ${created.id}`;
     revalidatePath('/', 'layout');
     redirect(`/admin/content/${type}/${created.id}?saved=1`);
   }
@@ -64,7 +82,7 @@ export async function itemAction(f: FormData) {
   const op = f.get('op');
   if (op === 'delete') await sql`delete from items where id = ${item.id}`;
   if (op === 'toggle') {
-    if (item.type === 'slide' && !item.published && !item.video) redirect(`/admin/content/slide/${item.id}`);
+    if (item.type === 'slide' && !item.published && !item.video && !item.image) redirect(`/admin/content/slide/${item.id}`);
     await sql`update items set published = ${!item.published} where id = ${item.id}`;
   }
   if (op === 'up' || op === 'down') {
@@ -113,9 +131,17 @@ export async function register(eventId: number, _: State, f: FormData): Promise<
   if (f.get('consent') !== 'on') return { error: 'Tick the consent box so we can keep your details for this event.' };
   const ev = await getItemById(eventId);
   if (!ev || ev.type !== 'event' || !ev.published || !ev.registration || (ev.date && ev.date < today())) return { error: 'Registration for this event is closed.' };
+  const answers: { label: string; value: string }[] = [];
+  for (const q of ev.form_fields ?? []) {
+    const key = 'f_' + q.id;
+    const value = q.type === 'checkbox' ? (f.get(key) === 'on' ? 'Yes' : '') : str(f, key, q.type === 'long' ? 2000 : 300);
+    if (q.required && !value) return { error: `“${q.label}” is required.` };
+    if (q.type === 'choice' && value && !q.options.includes(value)) return { error: `Choose one of the options for “${q.label}”.` };
+    if (value) answers.push({ label: q.label, value });
+  }
   const sql = await db();
-  await sql`insert into registrations (event_id, name, email, phone, organisation, needs)
-    values (${eventId}, ${name}, ${email}, ${str(f, 'phone', 40)}, ${str(f, 'organisation', 160)}, ${str(f, 'needs', 1000)})
+  await sql`insert into registrations (event_id, name, email, answers)
+    values (${eventId}, ${name}, ${email}, ${sql.json(answers)})
     on conflict (event_id, email) do nothing`;
   return { ok: `Your registration for “${ev.title}” has been received.` };
 }
