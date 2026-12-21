@@ -6,8 +6,8 @@ import { getSections, getSettings, listItems, today } from '@/lib/data';
 import { Item, SECTION_DEFAULTS, TYPES } from '@/lib/types';
 import { isAdmin } from '@/lib/auth';
 
-const LIMIT: Record<string, number> = { focus: 8, story: 6, programme: 3, publication: 3, news: 5, event: 2, partner: 12, stat: 4 };
-const VIEW_ALL: Record<string, string> = { focus: 'All focus areas', story: 'All stories', programme: 'All programmes', publication: 'Open resource hub', news: 'All news', event: 'All events', partner: 'All partners' };
+const LIMIT: Record<string, number> = { focus: 8, story: 6, programme: 3, publication: 3, news: 5, event: 2, partner: 12, stat: 4, member: 8 };
+const VIEW_ALL: Record<string, string> = { focus: 'All focus areas', story: 'All stories', programme: 'All programmes', publication: 'Open resource hub', news: 'All news', event: 'All events', partner: 'All partners', member: 'Meet the whole team' };
 
 const Head = ({ title, intro, href, link }: { title: string; intro?: string; href?: string; link?: string }) => (
   <div className="head"><div><h2>{title}</h2>{intro && <p>{intro}</p>}</div>{href && <Link href={href}>{link} →</Link>}</div>
@@ -45,7 +45,7 @@ export default async function Home() {
     ) };
     let items: Item[] = sec.key === 'news' ? news : await listItems(sec.key);
     if (sec.key === 'event') items = items.filter((i) => !i.date || i.date >= today());
-    if (['programme', 'story', 'partner'].includes(sec.key) && items.some((i) => i.featured)) items = items.filter((i) => i.featured);
+    if (['programme', 'story', 'partner', 'member'].includes(sec.key) && items.some((i) => i.featured)) items = items.filter((i) => i.featured);
     items = items.slice(0, LIMIT[sec.key]);
     if (!items.length) { empty.push(d.name); return null; }
     if (sec.key === 'stat') return { key: sec.key, tone: 'band', node: (

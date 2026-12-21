@@ -46,7 +46,11 @@ export async function getSections(): Promise<Section[]> {
   const saved: Section[] = row?.value ?? [];
   const keys = [...Object.keys(SECTION_DEFAULTS), ...custom];
   const out = saved.filter((s) => keys.includes(s.key));
-  for (const key of keys) if (!out.some((s) => s.key === key)) out.push({ key, visible: true });
+  for (const key of keys) if (!out.some((s) => s.key === key)) {
+    // A newly available section slots in before Partners rather than at the very bottom
+    const at = key === 'member' ? out.findIndex((s) => s.key === 'partner') : -1;
+    if (at >= 0) out.splice(at, 0, { key, visible: true }); else out.push({ key, visible: true });
+  }
   return out;
 }
 export const menuPages = cache(async () => (await listItems('page')).filter((p) => p.featured));

@@ -73,6 +73,7 @@ export const SECTION_DEFAULTS: Record<string, { name: string; heading: string; i
   event: { name: 'Events', heading: 'Events', intro: '' },
   stat: { name: 'Impact figures', heading: 'Our impact', intro: '' },
   newsletter: { name: 'Newsletter signup', heading: 'Stay informed', intro: 'Receive our news, publications and event invitations by email.' },
+  member: { name: 'Leadership and Team', heading: 'Leadership and Team', intro: 'The people leading and delivering DLAP’s work.' },
   partner: { name: 'Partners', heading: 'Our partners and collaborators', intro: 'We recognise the institutions, organisations and individuals who have supported, collaborated with or contributed to our work.' },
   involved: { name: 'Support our work', heading: 'Support our work', intro: 'Universities, public institutions, development organisations and individuals all have a part to play.' },
 };
