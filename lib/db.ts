@@ -34,6 +34,10 @@ async function setup() {
       created_at timestamptz not null default now())`;
     await tx`create table if not exists subscribers (
       id serial primary key, email text not null unique, created_at timestamptz not null default now())`;
+    await tx`create table if not exists visits (
+      id bigserial primary key, created_at timestamptz not null default now(), day date not null default current_date,
+      path text not null, visitor text not null, referrer text not null default '', country text not null default '', device text not null default '')`;
+    await tx`create index if not exists visits_day_idx on visits (day)`;
     await tx`alter table items add column if not exists form_fields jsonb not null default '[]'::jsonb`;
     await tx`alter table registrations add column if not exists answers jsonb not null default '[]'::jsonb`;
     const seeded = await tx`insert into settings (key, value) values ('seeded', 'true') on conflict do nothing returning key`;

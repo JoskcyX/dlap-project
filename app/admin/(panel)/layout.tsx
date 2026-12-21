@@ -10,6 +10,7 @@ export default async function Panel({ children }: { children: React.ReactNode })
       <aside>
         <Link href="/admin" className="brand">DLAP Admin</Link>
         <nav aria-label="Admin">
+          <Link href="/admin/analytics">Visits & statistics</Link>
           <Link href="/admin/sections">Homepage layout</Link>
           <Link href="/admin/settings">Hero text & site details</Link>
           {Object.entries(TYPES).map(([k, t]) => <Link key={k} href={`/admin/content/${k}`}>{t.label}</Link>)}

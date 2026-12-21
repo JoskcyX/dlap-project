@@ -403,3 +403,40 @@ h1,h2,h3,p,a,dd,td,figcaption{overflow-wrap:break-word}
 .portrait{display:block;width:min(280px,100%);aspect-ratio:1/1;object-fit:cover;object-position:center 20%;border-radius:var(--r-lg);margin-bottom:28px;box-shadow:var(--shadow)}
 @media(max-width:800px){.people{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}.group>h2{text-align:center}.group>h2::after{margin-inline:auto}.initials{font-size:1.8rem}.portrait{margin-inline:auto}}
 @media(max-width:340px){.people{grid-template-columns:minmax(0,1fr)}}
+
+/* Visits and statistics */
+.range{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.range a{padding:8px 16px;border-radius:999px;border:1px solid #cfd9ea;color:var(--navy);text-decoration:none;font-weight:600;font-size:.9rem;background:#fff}
+.range a.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin:0 0 28px}
+.kpis>div{background:#fff;border:1px solid #dfe7f3;border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);min-width:0}
+.kpis dt{font-size:.82rem;color:#51627f;font-weight:600;margin:0}
+.kpis dd{margin:4px 0 0;font:700 2rem var(--h);color:var(--ink);overflow-wrap:anywhere}
+.kpis dd.sub{font:500 .8rem var(--b,inherit);color:#51627f}
+.kpis.small dd:not(.sub){font-size:1.6rem}
+.chart,.rank{background:#fff;border:1px solid #dfe7f3;border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin:0 0 20px;min-width:0}
+.chart h2,.rank h2{margin:0 0 14px;font-size:1.05rem}
+.chart svg{width:100%;height:auto;display:block}
+.chart svg text{font:11px var(--b,sans-serif);fill:#51627f}
+.chart .grid{stroke:#e3eaf5;stroke-width:1}
+.chart .col{fill:var(--navy)}
+.chart .col:hover{fill:#2f6bd0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.rank ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rank li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:8px;overflow:hidden;font-size:.92rem}
+.rank li .bar{position:absolute;inset:0 auto 0 0;background:var(--mist);z-index:0}
+.rank li .lab,.rank li b{position:relative;z-index:1}
+.rank li .lab{min-width:0;overflow-wrap:anywhere}
+.rank table{width:100%}
+.sub-h{margin:34px 0 14px}
+.muted{color:#51627f;font-size:.9rem}
+.note{margin-top:8px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}.kpis dd{font-size:1.6rem}}
+
+/* Admin sidebar: stays one screen tall and scrolls on its own, instead of stretching down a long page */
+@media(min-width:801px){
+.admin aside{position:sticky;top:12px;align-self:start;height:calc(100vh - 24px);overflow-y:auto;display:flex;flex-direction:column;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+.admin aside nav{flex:1;display:flex;flex-direction:column}
+.admin aside form{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+.admin aside .link{margin-top:0}
+}

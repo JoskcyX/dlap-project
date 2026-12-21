@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import { Newsletter } from '@/components/Forms';
+import Track from '@/components/Track';
+import { isAdmin } from '@/lib/auth';
 import { getSettings, menuPages } from '@/lib/data';
 
 export default async function Site({ children }: { children: React.ReactNode }) {
   if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL)
     return <main className="wrap section"><h1>Almost there</h1><p>Connect a Postgres database and set DATABASE_URL, then redeploy. The README has the steps.</p></main>;
-  const [s, pages] = await Promise.all([getSettings(), menuPages()]);
+  const [s, pages, admin] = await Promise.all([getSettings(), menuPages(), isAdmin()]);
   const report = '/get-involved?subject=Report%20a%20violation';
   const menu = [
     { label: 'Home', href: '/' },
@@ -21,6 +23,7 @@ export default async function Site({ children }: { children: React.ReactNode }) 
   const socials = ([['Facebook', s.facebook], ['X', s.x], ['Instagram', s.instagram], ['LinkedIn', s.linkedin], ['YouTube', s.youtube]] as const).filter(([, u]) => u);
   return (
     <>
+      {!admin && <Track />}
       <a className="skip" href="#main">Skip to content</a>
       <Header menu={menu} />
       <main id="main">{children}</main>
