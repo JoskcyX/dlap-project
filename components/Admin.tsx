@@ -1,7 +1,7 @@
 'use client';
 import { useActionState, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { itemAction, deleteRecord, login, saveItem, saveSections, saveSettings, type State } from '@/app/actions';
+import { itemAction, deleteRecord, login, verifyCode, saveItem, saveSections, saveSettings, type State } from '@/app/actions';
 import { DEFAULT_QUESTIONS, FIELD_TYPES, Field, FormField, Item, Section, SECTION_DEFAULTS, Settings, TYPES } from '@/lib/types';
 
 const Msg = ({ s }: { s: State }) => <p role="status" className={s.error ? 'error' : 'ok'}>{s.error || s.ok}</p>;
@@ -143,12 +143,23 @@ export function DeleteButton({ id, table }: { id: number; table?: 'messages' | '
 
 export function LoginForm() {
   const [s, action, busy] = useActionState(login, {});
+  const [c, codeAction, checking] = useActionState(verifyCode, {});
+  const showCode = s.step === 'code' && !(c.error && c.step === undefined); // the code step is dropped if it times out
+  if (showCode)
+    return (
+      <form action={codeAction} className="form">
+        <p>Open your authenticator app and enter the 6-digit code for DLAP Admin. You can also use one of your recovery codes.</p>
+        <label>Authentication code<input name="code" inputMode="text" autoComplete="one-time-code" autoFocus required maxLength={30} /></label>
+        <button className="btn" disabled={checking}>{checking ? 'Checking…' : 'Verify and sign in'}</button>
+        <Msg s={c} />
+      </form>
+    );
   return (
     <form action={action} className="form">
       <label>Email<input name="email" type="email" required autoComplete="username" /></label>
       <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
       <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      <Msg s={s} />
+      <Msg s={s.step ? c : s} />
     </form>
   );
 }

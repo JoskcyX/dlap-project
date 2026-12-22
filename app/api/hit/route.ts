@@ -23,6 +23,8 @@ export async function POST(req: Request) {
     const country = (req.headers.get('x-vercel-ip-country') ?? '').slice(0, 2).toUpperCase();
     const device = /ipad|tablet/i.test(ua) ? 'Tablet' : /mobi|android|iphone/i.test(ua) ? 'Mobile' : 'Desktop';
     const sql = await db();
+    const [{ n }] = await sql`select count(*)::int as n from visits where day = current_date and visitor = ${visitor} and created_at > now() - interval '1 minute'`;
+    if (n >= 30) return new Response(null, { status: 204 });
     await sql`insert into visits (path, visitor, referrer, country, device) values (${clean}, ${visitor}, ${referrer}, ${country}, ${device})`;
   } catch { /* tracking must never break anything */ }
   return new Response(null, { status: 204 });

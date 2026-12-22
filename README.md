@@ -39,3 +39,39 @@ Needs Node 20.9+ and a Postgres database. Copy `.env.example` to `.env.local`, f
     npm run dev
 
 Without `BLOB_READ_WRITE_TOKEN`, uploads are saved in the `uploads/` folder (local use only).
+
+## Security
+
+What is built in:
+
+- **Sign-in protection.** Five wrong attempts from one address, or thirty from anywhere, pause sign-in for 15 minutes. Every attempt is logged.
+- **Two-step verification.** Admin → Account security → Set up. Works with Google Authenticator, Microsoft Authenticator, Authy or 1Password. Eight one-time recovery codes are shown once. Keep them somewhere safe.
+- **Sessions.** Signed out after 60 minutes of inactivity and after 8 hours in any case. Each sign-in is stored on the server, so “Sign out all other devices” takes effect immediately. Changing the password signs everyone out.
+- **Cookie.** HttpOnly, Secure, SameSite Strict, and locked to the site (`__Host-` prefix) in production.
+- **Activity log.** Sign-ins, failed attempts, content changes, deletions and downloads, kept for 180 days, on the Account security page.
+- **Browser protection.** A strict Content-Security-Policy with a fresh nonce per page, HSTS, no framing, no sniffing, and a locked-down Permissions-Policy. `/admin` is never cached and is kept out of search engines.
+- **Public forms.** Hidden spam trap plus limits per address: 10 registrations, 5 messages and 8 sign-ups per hour.
+- **Uploads.** Admin only, only from this site's pages, only MP4, WebM, JPG, PNG, WebP and PDF.
+
+### Store a password hash instead of the password (recommended)
+
+```
+node scripts/hash-password.mjs
+```
+
+Copy the line it prints into the `ADMIN_PASSWORD_HASH` setting on Vercel and delete `ADMIN_PASSWORD`. Anyone who can see your Vercel settings then sees only the hash. In a local `.env` file wrap the value in single quotes.
+
+### If you lose your phone and your recovery codes
+
+Run this against your database, then sign in with the password alone and set up two-step verification again:
+
+```
+delete from settings where key = 'totp';
+```
+
+### Good habits
+
+- Use a password of at least 12 characters that you use nowhere else.
+- Keep `SESSION_SECRET` (32+ random characters) and `BLOB_READ_WRITE_TOKEN` private. Never commit `.env`.
+- Turn on two-factor authentication for your GitHub, Vercel and Neon accounts too. They hold the keys to the site.
+- Keep dependencies current: run `npm audit` now and then.

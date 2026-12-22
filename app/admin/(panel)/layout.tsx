@@ -17,6 +17,7 @@ export default async function Panel({ children }: { children: React.ReactNode })
           <Link href="/admin/registrations">Event registrations</Link>
           <Link href="/admin/messages">Messages</Link>
           <Link href="/admin/subscribers">Newsletter subscribers</Link>
+          <Link href="/admin/security">Account security</Link>
           <a href="/" target="_blank">View website ↗</a>
         </nav>
         <form action={logout}><button className="link">Sign out</button></form>

@@ -38,6 +38,15 @@ async function setup() {
       id bigserial primary key, created_at timestamptz not null default now(), day date not null default current_date,
       path text not null, visitor text not null, referrer text not null default '', country text not null default '', device text not null default '')`;
     await tx`create index if not exists visits_day_idx on visits (day)`;
+    await tx`create table if not exists rate_hits (key text not null, at timestamptz not null default now())`;
+    await tx`create index if not exists rate_hits_idx on rate_hits (key, at)`;
+    await tx`create table if not exists audit_log (
+      id bigserial primary key, at timestamptz not null default now(), event text not null, detail text not null default '', ip text not null default '', ua text not null default '')`;
+    await tx`create index if not exists audit_log_idx on audit_log (event, at)`;
+    await tx`create table if not exists admin_sessions (
+      id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(), last_seen timestamptz not null default now(),
+      expires_at timestamptz not null, ip text not null default '', ua text not null default '', stamp text not null default '', revoked boolean not null default false)`;
+    await tx`create index if not exists visits_visitor_idx on visits (day, visitor)`;
     await tx`alter table items add column if not exists form_fields jsonb not null default '[]'::jsonb`;
     await tx`alter table registrations add column if not exists answers jsonb not null default '[]'::jsonb`;
     const seeded = await tx`insert into settings (key, value) values ('seeded', 'true') on conflict do nothing returning key`;
