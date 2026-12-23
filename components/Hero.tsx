@@ -110,7 +110,7 @@ export default function Hero({ slides, title, text, buttons, news }: Props) {
           )}
         </div>
         <div className="marks">
-          {(count > 0 || news.length > 1) && <button type="button" className="pause" style={{ width: 'auto', height: 'auto', background: '#000' }} onClick={() => setPlaying(!playing)}>{playing ? 'Pause motion' : 'Play motion'}</button>}
+          {(count > 0 || news.length > 1) && <button type="button" className="pause" style={{ width: 'auto', height: 'auto', padding: '4px 14px', background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.45)' }} onClick={() => setPlaying(!playing)}>{playing ? 'Pause motion' : 'Play motion'}</button>}
           {count > 1 && slides.map((s, i) => <button key={s.id} aria-label={`Show: ${s.title}`} aria-current={i === cur} onClick={() => go(i)} />)}
         </div>
       </section>
