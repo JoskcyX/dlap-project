@@ -24,7 +24,7 @@ export default async function List({ params, searchParams }: P) {
   } else if (type === 'event') {
     filters = ['Past events'];
     items = filter ? all.filter((i) => i.date && i.date < today()).reverse() : all.filter((i) => !i.date || i.date >= today());
-  } else if (type === 'news' || type === 'publication') {
+  } else if (type === 'news' || type === 'publication' || type === 'article') {
     filters = [...new Set(all.map((i) => i.category).filter(Boolean))];
     if (filter) items = all.filter((i) => i.category === filter);
   }
@@ -40,8 +40,8 @@ export default async function List({ params, searchParams }: P) {
             {['', ...filters].map((f) => <Link key={f} href={f ? `${path}?filter=${encodeURIComponent(f)}` : path} aria-current={f === filter ? 'true' : undefined}>{f || (type === 'event' ? 'Upcoming' : 'All')}</Link>)}
           </nav>
         )}
-        {type === 'member' && items.length ? [...new Set(items.map((i) => i.category || 'Our people'))].map((g) => (
-          <section key={g} className="group"><h2>{g}</h2><Listing type="member" items={items.filter((i) => (i.category || 'Our people') === g)} /></section>
+        {(type === 'member' || type === 'winner') && items.length ? [...new Set(items.map((i) => i.category || 'Our people'))].map((g) => (
+          <section key={g} className="group"><h2>{g}</h2><Listing type={type} items={items.filter((i) => (i.category || 'Our people') === g)} /></section>
         )) : items.length ? (type === 'news' ? <Updates items={items} /> : <Listing type={type} items={items} />) : <p className="empty">Nothing has been published here yet.</p>}
       </div>
     </>

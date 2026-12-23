@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Access from '@/components/Access';
 import Header from '@/components/Header';
 import { Newsletter } from '@/components/Forms';
 import Track from '@/components/Track';
@@ -13,9 +14,10 @@ export default async function Site({ children }: { children: React.ReactNode }) 
   const menu = [
     { label: 'Home', href: '/' },
     { label: 'About us', items: [...pages.map((p) => ({ label: p.title, href: `/pages/${p.slug}` })), { label: 'Leadership and Team', href: '/team' }, { label: 'Partners', href: '/partners' }, { label: 'Gallery', href: '/gallery' }, { label: 'Contact us', href: '/get-involved' }] },
-    { label: 'What we do', items: [{ label: 'Focus areas', href: '/focus-areas' }, { label: 'Programmes', href: '/programmes' }, { label: 'Impact stories', href: '/stories' }] },
+    { label: 'What we do', items: [{ label: 'Focus areas', href: '/focus-areas' }, { label: 'Programmes', href: '/programmes' }, { label: 'Impact stories', href: '/stories' }, { label: 'Hall of Fame', href: '/hall-of-fame' }, { label: 'EBF Moot Competition', href: '/ebf-competition' }] },
     { label: 'Resource hub', href: '/publications' },
     { label: 'News', href: '/news' },
+    { label: 'Articles', href: '/articles' },
     { label: 'Events', href: '/events' },
     { label: 'Take action', items: [{ label: 'Partner or volunteer', href: '/get-involved' }, ...(s.report_button ? [{ label: s.report_button, href: report }] : [])] },
     { label: 'Search', href: '/search' },
@@ -25,6 +27,7 @@ export default async function Site({ children }: { children: React.ReactNode }) 
     <>
       {!admin && <Track />}
       <a className="skip" href="#main">Skip to content</a>
+      <Access />
       <Header menu={menu} />
       <main id="main">{children}</main>
       <footer>

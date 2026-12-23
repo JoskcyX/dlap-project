@@ -31,7 +31,7 @@ export default async function Detail({ params }: P) {
       <div className="pagehead"><div className="wrap">
         {type !== 'page' && <Link href={`/${TYPES[type].path}`}>← {TYPES[type].label}</Link>}
         <h1>{i.title}</h1>
-        <p>{type === 'event' ? [niceDate(i.date), i.period, i.location].filter(Boolean).join(' · ') : [i.category, niceDate(i.date)].filter(Boolean).join(' · ')}</p>
+        <p>{type === 'event' ? [niceDate(i.date), i.period, i.location].filter(Boolean).join(' · ') : [type === 'article' && i.period ? 'By ' + i.period : '', i.category, niceDate(i.date)].filter(Boolean).join(' · ')}</p>
       </div></div>
       <article className="wrap section article">
         {type === 'partner' ? <Listing type="partner" items={[i]} /> : <>

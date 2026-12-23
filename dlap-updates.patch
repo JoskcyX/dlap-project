@@ -1,0 +1,177 @@
+diff --git a/app/(site)/[section]/[slug]/page.tsx b/app/(site)/[section]/[slug]/page.tsx
+index 3cca541..7e2ae38 100644
+--- a/app/(site)/[section]/[slug]/page.tsx
++++ b/app/(site)/[section]/[slug]/page.tsx
+@@ -31,7 +31,7 @@ export default async function Detail({ params }: P) {
+       <div className="pagehead"><div className="wrap">
+         {type !== 'page' && <Link href={`/${TYPES[type].path}`}>← {TYPES[type].label}</Link>}
+         <h1>{i.title}</h1>
+-        <p>{type === 'event' ? [niceDate(i.date), i.period, i.location].filter(Boolean).join(' · ') : [i.category, niceDate(i.date)].filter(Boolean).join(' · ')}</p>
++        <p>{type === 'event' ? [niceDate(i.date), i.period, i.location].filter(Boolean).join(' · ') : [type === 'article' && i.period ? 'By ' + i.period : '', i.category, niceDate(i.date)].filter(Boolean).join(' · ')}</p>
+       </div></div>
+       <article className="wrap section article">
+         {type === 'partner' ? <Listing type="partner" items={[i]} /> : <>
+diff --git a/app/(site)/[section]/page.tsx b/app/(site)/[section]/page.tsx
+index ed186e9..e4c39ae 100644
+--- a/app/(site)/[section]/page.tsx
++++ b/app/(site)/[section]/page.tsx
+@@ -24,7 +24,7 @@ export default async function List({ params, searchParams }: P) {
+   } else if (type === 'event') {
+     filters = ['Past events'];
+     items = filter ? all.filter((i) => i.date && i.date < today()).reverse() : all.filter((i) => !i.date || i.date >= today());
+-  } else if (type === 'news' || type === 'publication') {
++  } else if (type === 'news' || type === 'publication' || type === 'article') {
+     filters = [...new Set(all.map((i) => i.category).filter(Boolean))];
+     if (filter) items = all.filter((i) => i.category === filter);
+   }
+@@ -40,8 +40,8 @@ export default async function List({ params, searchParams }: P) {
+             {['', ...filters].map((f) => <Link key={f} href={f ? `${path}?filter=${encodeURIComponent(f)}` : path} aria-current={f === filter ? 'true' : undefined}>{f || (type === 'event' ? 'Upcoming' : 'All')}</Link>)}
+           </nav>
+         )}
+-        {type === 'member' && items.length ? [...new Set(items.map((i) => i.category || 'Our people'))].map((g) => (
+-          <section key={g} className="group"><h2>{g}</h2><Listing type="member" items={items.filter((i) => (i.category || 'Our people') === g)} /></section>
++        {(type === 'member' || type === 'winner') && items.length ? [...new Set(items.map((i) => i.category || 'Our people'))].map((g) => (
++          <section key={g} className="group"><h2>{g}</h2><Listing type={type} items={items.filter((i) => (i.category || 'Our people') === g)} /></section>
+         )) : items.length ? (type === 'news' ? <Updates items={items} /> : <Listing type={type} items={items} />) : <p className="empty">Nothing has been published here yet.</p>}
+       </div>
+     </>
+diff --git a/app/(site)/layout.tsx b/app/(site)/layout.tsx
+index 3e761da..7599fa5 100644
+--- a/app/(site)/layout.tsx
++++ b/app/(site)/layout.tsx
+@@ -1,4 +1,5 @@
+ import Link from 'next/link';
++import Access from '@/components/Access';
+ import Header from '@/components/Header';
+ import { Newsletter } from '@/components/Forms';
+ import Track from '@/components/Track';
+@@ -13,9 +14,10 @@ export default async function Site({ children }: { children: React.ReactNode })
+   const menu = [
+     { label: 'Home', href: '/' },
+     { label: 'About us', items: [...pages.map((p) => ({ label: p.title, href: `/pages/${p.slug}` })), { label: 'Leadership and Team', href: '/team' }, { label: 'Partners', href: '/partners' }, { label: 'Gallery', href: '/gallery' }, { label: 'Contact us', href: '/get-involved' }] },
+-    { label: 'What we do', items: [{ label: 'Focus areas', href: '/focus-areas' }, { label: 'Programmes', href: '/programmes' }, { label: 'Impact stories', href: '/stories' }] },
++    { label: 'What we do', items: [{ label: 'Focus areas', href: '/focus-areas' }, { label: 'Programmes', href: '/programmes' }, { label: 'Impact stories', href: '/stories' }, { label: 'Hall of Fame', href: '/hall-of-fame' }] },
+     { label: 'Resource hub', href: '/publications' },
+     { label: 'News', href: '/news' },
++    { label: 'Articles', href: '/articles' },
+     { label: 'Events', href: '/events' },
+     { label: 'Take action', items: [{ label: 'Partner or volunteer', href: '/get-involved' }, ...(s.report_button ? [{ label: s.report_button, href: report }] : [])] },
+     { label: 'Search', href: '/search' },
+@@ -25,6 +27,7 @@ export default async function Site({ children }: { children: React.ReactNode })
+     <>
+       {!admin && <Track />}
+       <a className="skip" href="#main">Skip to content</a>
++      <Access />
+       <Header menu={menu} />
+       <main id="main">{children}</main>
+       <footer>
+diff --git a/app/globals.css b/app/globals.css
+index 7272c4f..a0803ea 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -1,7 +1,7 @@
+ :root{--navy:#00378a;--ink:#071c45;--sky:#a9c9f0;--mist:#f0f4fa;--grey:#55617a;--line:#d5ddea;--h:'Poppins',Arial,sans-serif;--b:'Poppins',Arial,sans-serif;color-scheme:light}
+ *{box-sizing:border-box}
+ html{scroll-behavior:smooth}
+-body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.7 var(--b)}
++body{margin:0;background:#fff;color:var(--ink);font:400 1rem/1.7 var(--b)}
+ img,video{max-width:100%}
+ h1,h2,h3{font-family:var(--h);line-height:1.15;margin:0 0 .5em;text-wrap:balance}
+ h1{font-size:clamp(1.9rem,3.6vw,2.8rem);font-weight:700;color:var(--navy)}
+@@ -454,3 +454,17 @@ h1,h2,h3,p,a,dd,td,figcaption{overflow-wrap:break-word}
+ .rank tr.bad td{background:#fff3f1;color:#8a1c10}
+ .rank h3{font-size:.95rem;margin:0 0 8px}
+ .rank{overflow-x:auto}.rank table{width:100%}
++
++/* Display options */
++.access{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:6px 20px;background:var(--mist)}
++.access button{font:600 .85rem var(--b);min-height:32px;min-width:44px;padding:2px 12px;background:#fff;color:var(--ink);border:1px solid var(--ink);border-radius:6px;cursor:pointer}
++.access button:disabled{opacity:.5;cursor:default}
++.access button[aria-pressed=true]{background:var(--ink);color:#fff}
++.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
++.pause{font:600 .8rem var(--b);color:#fff;background:rgba(0,0,0,.6);border:1px solid #fff;border-radius:999px;padding:2px 14px;cursor:pointer}
++html[data-contrast]{--navy:#002060;--ink:#000;--grey:#1a1a1a;--line:#000;--mist:#fff}
++html[data-contrast] :is(main,header) :is(p,li,dd,dt,small){color:#000}
++html[data-contrast] :is(.hero,.band,footer),html[data-contrast] :is(.hero,.band,footer) :is(h1,h2,h3,p,li,small,a:not(.btn,.pill)){background-color:#000;color:#fff}
++html[data-contrast] .newsbox-card :is(div,h2){background:#fff;color:#000}
++html[data-contrast] .shade{background:rgba(0,0,0,.75)}
++html[data-contrast] main a:not(.btn,.pill){text-decoration:underline}
+diff --git a/components/Access.tsx b/components/Access.tsx
+new file mode 100644
+index 0000000..2fd9c94
+--- /dev/null
++++ b/components/Access.tsx
+@@ -0,0 +1,31 @@
++'use client';
++import { useEffect, useState } from 'react';
++
++const SIZES = [100, 115, 130, 150];
++
++export default function Access() {
++  const [size, setSize] = useState(0);
++  const [high, setHigh] = useState(false);
++  useEffect(() => {
++    try {
++      const s = Number(localStorage.getItem('a11y-size'));
++      if (SIZES[s]) setSize(s);
++      setHigh(localStorage.getItem('a11y-contrast') === 'high');
++    } catch {}
++  }, []);
++  useEffect(() => {
++    const root = document.documentElement;
++    root.style.fontSize = size ? SIZES[size] + '%' : '';
++    root.toggleAttribute('data-contrast', high);
++  }, [size, high]);
++  const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} };
++  const resize = (n: number) => { setSize(n); save('a11y-size', String(n)); };
++  return (
++    <div className="access" role="group" aria-label="Display options">
++      <button onClick={() => resize(Math.max(0, size - 1))} disabled={size === 0} aria-label="Decrease text size">A−</button>
++      <button onClick={() => resize(Math.min(SIZES.length - 1, size + 1))} disabled={size === SIZES.length - 1} aria-label="Increase text size">A+</button>
++      <button aria-pressed={high} onClick={() => { setHigh(!high); save('a11y-contrast', high ? '' : 'high'); }}>High contrast</button>
++      <span className="sr" role="status">Text size {SIZES[size]}%</span>
++    </div>
++  );
++}
+diff --git a/components/Hero.tsx b/components/Hero.tsx
+index c30e42b..7bde342 100644
+--- a/components/Hero.tsx
++++ b/components/Hero.tsx
+@@ -110,6 +110,7 @@ export default function Hero({ slides, title, text, buttons, news }: Props) {
+           )}
+         </div>
+         <div className="marks">
++          {(count > 0 || news.length > 1) && <button type="button" className="pause" style={{ width: 'auto', height: 'auto', background: '#000' }} onClick={() => setPlaying(!playing)}>{playing ? 'Pause motion' : 'Play motion'}</button>}
+           {count > 1 && slides.map((s, i) => <button key={s.id} aria-label={`Show: ${s.title}`} aria-current={i === cur} onClick={() => go(i)} />)}
+         </div>
+       </section>
+diff --git a/lib/data.ts b/lib/data.ts
+index f36b1c4..2f91eb0 100644
+--- a/lib/data.ts
++++ b/lib/data.ts
+@@ -10,8 +10,8 @@ export const niceDate = (d: string | null) => d ? new Date(d + 'T12:00:00Z').toL
+ 
+ export async function listItems(type: string, includeDrafts = false): Promise<Item[]> {
+   const sql = await db();
+-  const order = type === 'news' || type === 'story' || type === 'publication' ? 'position, date desc nulls last, id desc'
+-    : type === 'event' ? 'date asc nulls last, position, id' : 'position, id';
++  const order = type === 'news' || type === 'story' || type === 'publication' || type === 'article' ? 'position, date desc nulls last, id desc'
++    : type === 'winner' ? 'category desc, position, id' : type === 'event' ? 'date asc nulls last, position, id' : 'position, id';
+   return sql<Item[]>`select ${sql.unsafe(COLS)} from items where type = ${type} and (published or ${includeDrafts}) order by ${sql.unsafe(order)}`;
+ }
+ export async function getItem(type: string, slug: string, includeDrafts = false) {
+diff --git a/lib/types.ts b/lib/types.ts
+index 903792b..6da6e64 100644
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -35,6 +35,10 @@ export const TYPES: Record<string, TypeDef> = {
+   story: { label: 'Stories of impact', one: 'story', path: 'stories', intro: 'Stories of impact and change, published with consent.', fields: [title, summary, body, image, alt, { name: 'video', label: 'Video (optional)', kind: 'video' }, date, featured()] },
+   news: { label: 'News', one: 'news item', path: 'news', intro: 'Latest news and updates.', fields: [title, summary, body, image, alt, date, { name: 'category', label: 'Topic' }] },
+   publication: { label: 'Publications', one: 'publication', path: 'publications', intro: 'Research, reports and publications.', fields: [title, summary, body, { name: 'category', label: 'Type (report, policy brief…)' }, date, { name: 'link', label: 'Document (upload a PDF or paste a link)', kind: 'file' }, image, alt] },
++  article: { label: 'Articles', one: 'article', path: 'articles', intro: 'Short articles and opinion pieces.', fields: [title, { name: 'period', label: 'Author', required: true }, summary, { ...body, required: true }, date, { name: 'category', label: 'Topic' }, image, alt] },
++  winner: { label: 'Hall of Fame', one: 'winner', path: 'hall-of-fame', intro: 'Past moot competition winners. Publish names and photos only with permission.', fields: [
++    { name: 'title', label: 'Winner or team name', required: true }, { name: 'category', label: 'Competition year (for example 2025)', required: true },
++    { name: 'summary', label: 'University and award', kind: 'area', required: true }, body, image, alt ] },
+   event: { label: 'Events', one: 'event', path: 'events', intro: 'Upcoming and past events.', fields: [title, summary, body, { ...date, required: true }, { name: 'period', label: 'Time (for example “10:00 – 13:00 WAT”)' }, { name: 'location', label: 'Venue or online' }, { name: 'registration', label: 'Accept registrations on the website', kind: 'check' }, { name: 'form_fields', label: 'Registration form questions', kind: 'formfields' }, image, alt] },
+   partner: { label: 'Partners & Collaborators', one: 'partner', path: 'partners', intro: 'Only publish partnerships that DLAP has confirmed.', fields: [
+     { name: 'title', label: 'Organisation name', required: true }, { name: 'image', label: 'Organisation logo', kind: 'image' },

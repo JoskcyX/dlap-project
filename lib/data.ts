@@ -10,8 +10,8 @@ export const niceDate = (d: string | null) => d ? new Date(d + 'T12:00:00Z').toL
 
 export async function listItems(type: string, includeDrafts = false): Promise<Item[]> {
   const sql = await db();
-  const order = type === 'news' || type === 'story' || type === 'publication' ? 'position, date desc nulls last, id desc'
-    : type === 'event' ? 'date asc nulls last, position, id' : 'position, id';
+  const order = type === 'news' || type === 'story' || type === 'publication' || type === 'article' ? 'position, date desc nulls last, id desc'
+    : type === 'winner' ? 'category desc, position, id' : type === 'event' ? 'date asc nulls last, position, id' : 'position, id';
   return sql<Item[]>`select ${sql.unsafe(COLS)} from items where type = ${type} and (published or ${includeDrafts}) order by ${sql.unsafe(order)}`;
 }
 export async function getItem(type: string, slug: string, includeDrafts = false) {
