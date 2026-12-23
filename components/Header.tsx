@@ -1,4 +1,5 @@
 'use client';
+import Access from './Access';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -32,6 +33,7 @@ export default function Header({ menu }: { menu: Menu }) {
             ) : <li key={m.label}><Link href={m.href!} aria-current={path === m.href ? 'page' : undefined} onClick={() => setOpen(false)}>{m.label}</Link></li>)}
           </ul>
         </nav>
+        <Access />
       </div>
     </header>
   );

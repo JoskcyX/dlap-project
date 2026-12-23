@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Access from '@/components/Access';
 import Header from '@/components/Header';
 import { Newsletter } from '@/components/Forms';
 import Track from '@/components/Track';
@@ -27,7 +26,6 @@ export default async function Site({ children }: { children: React.ReactNode }) 
     <>
       {!admin && <Track />}
       <a className="skip" href="#main">Skip to content</a>
-      <Access />
       <Header menu={menu} />
       <main id="main">{children}</main>
       <footer>
